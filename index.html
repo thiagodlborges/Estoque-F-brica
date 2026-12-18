@@ -260,6 +260,7 @@ tfoot .grand-total td{background:var(--me) !important;color:var(--mp) !important
   <button class="nt" onclick="showSec('mp-cad-aux',this)">📇 Cadastros Auxiliares</button>
   <button class="nt" onclick="showSec('mp-e',this)">📥 Entradas MP</button>
   <button class="nt" onclick="showSec('mp-s',this)">📤 Saídas MP</button>
+  <button class="nt" onclick="showSec('mp-aj',this)">🧮 Ajuste de Contagem</button>
   <button class="nt" onclick="showSec('pa-p',this)">🧊 Prod. Acabado</button>
   <button class="nt" onclick="showSec('ins-p',this)">🧴 Insumos</button>
   <button class="nt" onclick="showSec('ins-e',this)">📥 Entradas Ins.</button>
@@ -362,7 +363,7 @@ tfoot .grand-total td{background:var(--me) !important;color:var(--mp) !important
 
 <!-- MP PRODUTOS -->
 <div id="sec-mp-p" class="sec">
-  <div class="sh"><div><p class="st">Matéria-Prima — Cadastro</p><p class="sd">O estoque de matéria-prima só aumenta com a entrada de nota fiscal e só diminui por baixa manual</p></div>
+  <div class="sh"><div><p class="st">Matéria-Prima — Cadastro</p><p class="sd">O estoque de matéria-prima só aumenta com a entrada de nota fiscal, só diminui por baixa manual e é corrigido pela contagem em Ajuste de Contagem</p></div>
   <div class="bg"><button class="btn btn-p" onclick="openModal('m-mp-p')">+ Novo Produto</button></div></div>
   <div class="tc"><div class="tb"><div class="ts">🔍<input type="text" placeholder="Buscar..." oninput="filt('t-mp-p',this.value)"></div><button class="btn btn-o btn-sm" onclick="loadMP()">↻</button></div>
   <div class="tw"><table id="t-mp-p"><thead><tr><th>Código</th><th>Produto</th><th>Un.</th><th>Estq. Mín.</th><th>Estq. Atual</th><th>Preço Médio</th><th>Valor Estoque</th><th>Status</th><th>Ações</th></tr></thead>
@@ -426,6 +427,16 @@ tfoot .grand-total td{background:var(--me) !important;color:var(--mp) !important
   <div class="tc"><div class="tb"><div class="ts">🔍<input type="text" placeholder="Buscar produto, solicitante, lote..." oninput="filt('t-mp-s',this.value)"></div><button class="btn btn-o btn-sm" onclick="loadMPSai()">↻</button></div>
   <div class="tw"><table id="t-mp-s"><thead><tr><th>Registrado em (data/hora)</th><th>Data da retirada</th><th>Produto</th><th>Quantidade</th><th>Operador solicitante</th><th>Nº Lote</th><th>NF origem</th><th>Fornecedor</th><th>Lançado por</th><th>Custo total</th><th></th></tr></thead>
   <tbody id="tb-mp-s"><tr><td colspan="11"><div class="ls"><div class="sp"></div></div></td></tr></tbody></table></div></div>
+</div>
+
+<!-- MP AJUSTE DE CONTAGEM -->
+<div id="sec-mp-aj" class="sec">
+  <div class="sh"><div><p class="st">Ajuste de Contagem — Matéria-Prima</p><p class="sd">Corrige o saldo pela contagem física, com histórico de quem ajustou, quando e por quê</p></div>
+  <button class="btn btn-b" onclick="openModal('m-mp-aj')">+ Registrar Ajuste</button></div>
+  <div class="fib">🧮 <div>Use quando a <strong>contagem física</strong> for diferente do saldo do sistema. Informe a <strong>quantidade contada</strong> (o total que existe agora, não a diferença) e o motivo. O ajuste <strong>não é entrada nem saída</strong>: não mexe em nota fiscal nem em custo, e fica registrado aqui com o saldo antes e depois.</div></div>
+  <div class="tc"><div class="tb"><div class="ts">🔍<input type="text" placeholder="Buscar produto, responsável, motivo..." oninput="filt('t-mp-aj',this.value)"></div><button class="btn btn-o btn-sm" onclick="loadMPAj()">↻</button></div>
+  <div class="tw"><table id="t-mp-aj"><thead><tr><th>Registrado em (data/hora)</th><th>Data da contagem</th><th>Produto</th><th>Saldo antes</th><th>Contado</th><th>Diferença</th><th>Motivo</th><th>Responsável</th><th>Lançado por</th><th>Observações</th></tr></thead>
+  <tbody id="tb-mp-aj"><tr><td colspan="10"><div class="ls"><div class="sp"></div></div></td></tr></tbody></table></div></div>
 </div>
 
 <!-- PA CADASTRO -->
@@ -560,6 +571,36 @@ tfoot .grand-total td{background:var(--me) !important;color:var(--mp) !important
   </div></div>
   <div class="mf"><button class="btn btn-o" onclick="closeModal('m-mp-s')">Cancelar</button><button class="btn btn-b" onclick="saveSai()">Registrar Baixa</button></div></div>
 </div>
+
+<!-- MP Ajuste de contagem -->
+<div class="mo" id="m-mp-aj">
+  <div class="md"><div class="mh"><span class="mt">Ajuste de Contagem de Matéria-Prima</span><button class="mc" onclick="closeModal('m-mp-aj')">✕</button></div>
+  <div class="mb"><div class="fg">
+    <div class="fgr"><label>Data da contagem *</label><input id="aj-dt" type="date"></div>
+    <div class="fgr"><label>Responsável pela contagem *</label><input id="aj-resp" type="text" placeholder="Quem contou"></div>
+    <div class="fgr full"><label>Produto *</label>
+      <div class="prod-search-wrap" id="psw-aj">
+        <span class="prod-search-icon">🔍</span>
+        <input class="prod-search-input" id="aj-prod-search" type="text" placeholder="Digite o nome do produto..." autocomplete="off"
+          oninput="psSearch(this,'aj','mp')" onfocus="psSearch(this,'aj','mp')" onkeydown="psKey(event,'aj')">
+        <button class="prod-search-clear" onclick="psClear('aj')" tabindex="-1" title="Limpar">✕</button>
+        <div class="prod-search-dropdown" id="psd-aj"></div>
+      </div>
+      <div class="prod-search-cod-display" id="ps-cod-aj"></div>
+      <input type="hidden" id="aj-prod">
+    </div>
+    <div class="fgr full" id="aj-saldo-info" style="background:var(--cs);border-radius:10px;padding:10px 14px;font-size:.82rem;color:var(--tm);min-height:0"></div>
+    <div class="fgr"><label>Quantidade contada (total que existe agora) *</label><input id="aj-qtd" type="text" inputmode="decimal" placeholder="0" oninput="saneiaDecimalBR(this);atualizarDifAj()"></div>
+    <div class="fgr"><label>Motivo *</label>
+      <select id="aj-motivo"><option value="">— Escolha —</option><option>Inventário</option><option>Perda ou quebra</option><option>Correção de lançamento</option><option>Outro</option></select>
+    </div>
+    <div class="fgr full" id="aj-dif" style="font-size:.86rem"></div>
+    <div class="fgr full"><label>Observações <span style="font-weight:400;color:var(--tm);font-size:.75rem">(obrigatória se o motivo for "Outro")</span></label><textarea id="aj-obs"></textarea></div>
+    <div class="fgr full" style="font-size:.78rem;color:var(--tm)">🕒 A data e a hora do lançamento, e quem lançou, são registradas automaticamente.</div>
+  </div></div>
+  <div class="mf"><button class="btn btn-o" onclick="closeModal('m-mp-aj')">Cancelar</button><button class="btn btn-b" onclick="saveAj()">Registrar Ajuste</button></div></div>
+</div>
+
 
 
 <!-- PA Produto -->
@@ -747,7 +788,7 @@ function showSec(id,btn){
   if(btn)btn.classList.add('active');
   toggleSidebar(false);
   window.scrollTo(0,0);
-  const map={'dashboard':loadDash,'mp-p':loadMP,'mp-cad-aux':loadAuxTodas,'mp-e':loadMPEnt,'mp-s':loadMPSai,'pa-p':loadPA,'ins-p':loadIns,'ins-e':loadInsEnt,'ins-s':loadInsSai};
+  const map={'dashboard':loadDash,'mp-p':loadMP,'mp-cad-aux':loadAuxTodas,'mp-e':loadMPEnt,'mp-s':loadMPSai,'mp-aj':loadMPAj,'pa-p':loadPA,'ins-p':loadIns,'ins-e':loadInsEnt,'ins-s':loadInsSai};
   if(map[id])map[id]();
 }
 
@@ -760,6 +801,7 @@ function openModal(id){
   if(id==='m-mp-e-edit'){ carregarListaAuxSelect('ede-fabricante','materiaprima_fabricantes'); }
   if(id==='m-ins-p') gerarCodigo('IN','ins-cod');
   // Baixa manual de MP: a data da retirada não pode ser futura
+  if(id==='m-mp-aj'){ document.getElementById('aj-dt').max = new Date().toLocaleDateString('en-CA'); document.getElementById('aj-saldo-info').innerHTML=''; document.getElementById('aj-dif').innerHTML=''; _ajSaldo=null; }
   if(id==='m-mp-s'){ document.getElementById('sai-dt').max = new Date().toLocaleDateString('en-CA'); document.getElementById('sai-saldo-info').innerHTML=''; }
 }
 
@@ -1596,6 +1638,62 @@ async function saveSai(){
   if(document.getElementById('sec-dashboard')?.classList.contains('active')) loadDash();
 }
 
+// ===== MP AJUSTE DE CONTAGEM =====
+let _ajSaldo=null;
+async function mostrarSaldoAj(){
+  const box=document.getElementById('aj-saldo-info'); if(!box) return;
+  const cod=document.getElementById('aj-prod')?.value;
+  if(!cod){box.innerHTML='';_ajSaldo=null;atualizarDifAj();return;}
+  const{data:p}=await sb.from('materiaprima_produtos').select('unidade,estoque_atual').eq('codigo',cod).single();
+  if(!p){box.innerHTML='';_ajSaldo=null;atualizarDifAj();return;}
+  _ajSaldo=Number(p.estoque_atual||0);
+  box.innerHTML=`Saldo atual no sistema: <strong>${fmt(p.estoque_atual)} ${cvEsc(p.unidade)}</strong>`;
+  atualizarDifAj();
+}
+function atualizarDifAj(){
+  const out=document.getElementById('aj-dif'); if(!out) return;
+  const txt=document.getElementById('aj-qtd').value.trim();
+  if(_ajSaldo===null||txt===''){out.innerHTML='';return;}
+  const q=parseNumBR(txt)||0, d=q-_ajSaldo;
+  out.innerHTML = d===0 ? 'Sem diferença: não há o que ajustar.'
+    : `Diferença: <strong style="color:${d>0?'var(--gok)':'var(--vc)'}">${d>0?'+':''}${fmt(d)}</strong> (o saldo vai de ${fmt(_ajSaldo)} para ${fmt(q)})`;
+}
+async function loadMPAj(){
+  const tb=document.getElementById('tb-mp-aj');
+  tb.innerHTML='<tr><td colspan="10"><div class="ls"><div class="sp"></div></div></td></tr>';
+  const{data,error}=await sb.from('materiaprima_ajustes').select('*').order('criado_em',{ascending:false}).limit(500);
+  if(error||!data?.length){tb.innerHTML=`<tr><td colspan="10"><div class="es"><div class="ei">🧮</div><p>${error?'Erro ao carregar':'Nenhum ajuste de contagem registrado'}</p></div></td></tr>`;return;}
+  const fmtDH=d=>d?new Date(d).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—';
+  tb.innerHTML=data.map(a=>{
+    const d=Number(a.diferenca), cor=d>0?'var(--gok)':'var(--vc)';
+    return`<tr><td>${fmtDH(a.criado_em)}</td><td>${fmtD(a.data_contagem)}</td><td><strong>${cvEsc(a.produto)}</strong><br><small style="color:var(--tm)">${cvEsc(a.codigo_produto)}</small></td><td>${fmt(a.saldo_antes)} ${cvEsc(a.unidade)}</td><td><strong>${fmt(a.saldo_contado)}</strong> ${cvEsc(a.unidade)}</td><td style="color:${cor};font-weight:700">${d>0?'+':''}${fmt(d)}</td><td>${cvEsc(a.motivo)}</td><td>${cvEsc(a.responsavel)}</td><td>${cvEsc(a.criado_por||'—')}</td><td>${cvEsc(a.observacoes||'—')}</td></tr>`;
+  }).join('');
+}
+async function saveAj(){
+  const dt=document.getElementById('aj-dt').value;
+  const resp=document.getElementById('aj-resp').value.trim();
+  const cod=document.getElementById('aj-prod')?.value;
+  const txt=document.getElementById('aj-qtd').value.trim();
+  const qtd=parseNumBR(txt);
+  const motivo=document.getElementById('aj-motivo').value;
+  const obs=document.getElementById('aj-obs').value.trim()||null;
+  if(!dt){toast('Informe a data da contagem','error');return;}
+  if(!resp){toast('Informe o responsável pela contagem','error');return;}
+  if(!cod){toast('Selecione o produto','error');return;}
+  if(txt===''||isNaN(qtd)||qtd<0){toast('Informe a quantidade contada (zero ou mais)','error');return;}
+  if(!motivo){toast('Escolha o motivo do ajuste','error');return;}
+  if(motivo==='Outro'&&!obs){toast('Para o motivo "Outro", descreva nas observações','error');return;}
+  const{data,error}=await sb.rpc('registrar_ajuste_contagem_mp',{
+    p_codigo:cod,p_quantidade_contada:qtd,p_data_contagem:dt,p_responsavel:resp,p_motivo:motivo,p_observacoes:obs
+  });
+  if(error){toast('Erro ao registrar ajuste: '+error.message,'error');return;}
+  toast(`Ajuste registrado: ${fmt(data?.saldo_antes)} → ${fmt(data?.saldo_depois)} ${data?.unidade||''}`);
+  closeModal('m-mp-aj');
+  document.getElementById('aj-motivo').value='';
+  loadMPAj();
+  if(document.getElementById('sec-dashboard')?.classList.contains('active')) loadDash();
+}
+
 // ===== PA CADASTRO =====
 async function loadPA(){
   const tb=document.getElementById('tb-pa-p');
@@ -1756,6 +1854,7 @@ function psSelect(prefix, cod, nome, tipo) {
 
   // Dispara carregamento de lotes FIFO quando aplicável
   if (prefix === 'sai') mostrarSaldoSai();
+  if (prefix === 'aj') mostrarSaldoAj();
   if (prefix === 'sins') loadLotesFIFO_Ins();
 
   // Autofill do fabricante padrão do produto (Cadastros Auxiliares), se existir select correspondente
@@ -1812,6 +1911,7 @@ function psClear(prefix) {
 
   // Reseta lotes FIFO
   if (prefix === 'sai') document.getElementById('sai-saldo-info').innerHTML = '';
+  if (prefix === 'aj') { document.getElementById('aj-saldo-info').innerHTML = ''; _ajSaldo = null; atualizarDifAj(); }
   if (prefix === 'sins') document.getElementById('sins-lote').innerHTML = '<option value="">— Selecione o insumo primeiro —</option>';
 }
 
